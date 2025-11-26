@@ -30,6 +30,7 @@ type GraphNode<NodeData> = {
 }
 
 const logNodes = ref<GraphNode<any>[]>([])
+const opLogNodes = ref<GraphNode<any>[]>([])
 const graphId = ref<string>(crypto.randomUUID())
 
 const devTestOptionsStore = useDevTestOptionsStore()
@@ -82,6 +83,10 @@ window.addEventListener('message', event => {
       latestOperationId.value = message.response.id
       break;
     }
+    case api.REQUEST_OPERATION_LOG: {
+      opLogNodes.value = message.response.nodes
+      break;
+    }
   }
 })
 
@@ -99,6 +104,7 @@ function refreshLog() {
     if (gs.type === 'repo' && kgs.repo.some(x => x.value === gs.value)) {
       loadingDialog.value?.showModal()
       vscode.postMessage(api.log(gs.value, revset))
+      vscode.postMessage(api.operationLog(gs.value))
     } else {
       logNodes.value = generateInlineGraph(gs.value).nodes
     }

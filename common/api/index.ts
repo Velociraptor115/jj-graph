@@ -28,6 +28,7 @@ export const REQUEST_BOOKMARK_RENAME = 'bookmarkRename' as const
 export const REQUEST_BOOKMARK_SET = 'bookmarkSet' as const
 
 export const REQUEST_OPERATION_LATEST_ID = 'operationLatestId' as const
+export const REQUEST_OPERATION_LOG = 'operationLog' as const
 
 type JJApiRequestResponseListRepos = RequestResponseTemplate<typeof REQUEST_LIST_REPOS, _listRepos.RequestParameters, _listRepos.Response>
 type JJApiRequestResponseLog = RequestResponseTemplate<typeof REQUEST_LOG, _log.RequestParameters, _log.Response>
@@ -42,6 +43,7 @@ type JJApiRequestResponseBookmarkForget = RequestResponseTemplate<typeof REQUEST
 type JJApiRequestResponseBookmarkRename = RequestResponseTemplate<typeof REQUEST_BOOKMARK_RENAME, _bookmark.rename.RequestParameters, _bookmark.rename.Response>
 type JJApiRequestResponseBookmarkSet = RequestResponseTemplate<typeof REQUEST_BOOKMARK_SET, _bookmark.set.RequestParameters, _bookmark.set.Response>
 type JJApiRequestResponseOperationLatestId = RequestResponseTemplate<typeof REQUEST_OPERATION_LATEST_ID, _operation.latestId.RequestParameters, _operation.latestId.Response>
+type JJApiRequestResponseOperationLog = RequestResponseTemplate<typeof REQUEST_OPERATION_LOG, _operation.log.RequestParameters, _operation.log.Response>
 
 export type JJApiRequestListRepos = JJApiRequestResponseListRepos['request']
 export type JJApiRequestLog = JJApiRequestResponseLog['request']
@@ -56,6 +58,7 @@ export type JJApiRequestBookmarkForget = JJApiRequestResponseBookmarkForget['req
 export type JJApiRequestBookmarkRename = JJApiRequestResponseBookmarkRename['request']
 export type JJApiRequestBookmarkSet = JJApiRequestResponseBookmarkSet['request']
 export type JJApiRequestOperationLatestId = JJApiRequestResponseOperationLatestId['request']
+export type JJApiRequestOperationLog = JJApiRequestResponseOperationLog['request']
 export type JJApiRequest =
   | JJApiRequestListRepos
   | JJApiRequestLog
@@ -70,6 +73,7 @@ export type JJApiRequest =
   | JJApiRequestBookmarkRename
   | JJApiRequestBookmarkSet
   | JJApiRequestOperationLatestId
+  | JJApiRequestOperationLog
 
 export type JJApiResponseListRepos = JJApiRequestResponseListRepos['response']
 export type JJApiResponseLog = JJApiRequestResponseLog['response']
@@ -84,6 +88,7 @@ export type JJApiResponseBookmarkForget = JJApiRequestResponseBookmarkForget['re
 export type JJApiResponseBookmarkRename = JJApiRequestResponseBookmarkRename['response']
 export type JJApiResponseBookmarkSet = JJApiRequestResponseBookmarkSet['response']
 export type JJApiResponseOperationLatestId = JJApiRequestResponseOperationLatestId['response']
+export type JJApiResponseOperationLog = JJApiRequestResponseOperationLog['response']
 export type JJApiResponse =
   | JJApiRequestResponseListRepos
   | JJApiRequestResponseLog
@@ -98,6 +103,7 @@ export type JJApiResponse =
   | JJApiRequestResponseBookmarkRename
   | JJApiRequestResponseBookmarkSet
   | JJApiRequestResponseOperationLatestId
+  | JJApiRequestResponseOperationLog
   | { type: 'unknown' }
 
 export function listRepos(): JJApiRequestListRepos {
@@ -150,4 +156,8 @@ export function bookmarkSet(repoDir: string, name: string, changeId: string, all
 
 export function operationLatestId(repoDir: string): JJApiRequestOperationLatestId {
   return { type: REQUEST_OPERATION_LATEST_ID, repoDir }
+}
+
+export function operationLog(repoDir: string, limit?: number): JJApiRequestOperationLog {
+  return { type: REQUEST_OPERATION_LOG, repoDir, limit }
 }

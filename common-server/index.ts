@@ -69,6 +69,10 @@ export async function handleRequest(request: api.JJApiRequest, ip: IntegrationPr
       const response = await _operation.latestId.handleRequest(request, ip)
       return { type: api.REQUEST_OPERATION_LATEST_ID, request, response }
     }
+    case api.REQUEST_OPERATION_LOG: {
+      const response = await _operation.log.handleRequest(request, ip)
+      return { type: api.REQUEST_OPERATION_LOG, request, response }
+    }
     default: {
       return { type: 'unknown' }
     }
