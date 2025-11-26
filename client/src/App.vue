@@ -11,6 +11,7 @@ import { computed, effect, onMounted, onUnmounted, provide, ref, useTemplateRef,
 import GraphContextMenu from '@common-client/components/GraphContextMenu.vue';
 import IdPrefix from '@common-client/components/IdPrefix.vue';
 import Graph, { type GraphMode } from '@common-client/components/Graph.vue';
+import OpGraph from '@common-client/components/OpGraph.vue';
 import DevTestOptions from '@common-client/components/DevTestOptions.vue';
 import { useDevTestOptionsStore } from '@common-client/stores/devTestOptions';
 import { useRepoSourceStore, generateInlineGraph } from '@common-client/stores/repoSource';
@@ -21,6 +22,7 @@ import { LoaderCircle } from 'lucide-vue-next';
 import type { JJCommitGraphCommitNode } from '@common/jj-graph-parser/commit-graph-parser';
 import type { JJOperationGraphNode } from '@common/jj-graph-parser/operation-graph-parser';
 import { generateOperationMap, computeUndoStack, computeRedoStack } from '@common/utils/undo-redo-stack';
+import type { TabsItem } from '@nuxt/ui';
 
 type NodeId = number
 type GraphNode<NodeData> = {
@@ -273,6 +275,19 @@ function handleSelectionCancel() {
   }
 }
 
+const tabItems: TabsItem[] = [
+  {
+    label: 'Commit Log',
+    icon: 'i-lucide-git-graph',
+    slot: 'commitLog',
+  },
+  {
+    label: 'Operation Log',
+    icon: 'i-lucide-git-commit-vertical',
+    slot: 'opLog',
+  },
+]
+
 </script>
 
 <template>
@@ -306,23 +321,32 @@ function handleSelectionCancel() {
         </template>
       </UPopover>
     </div>
-    <div class="flex m-4">
-      <UInput v-model="revsetInput" placeholder="Revset" :loading="revsetInputLoading" icon="i-lucide-list-filter"  />
-    </div>
-    <div v-if="graphMode !== 'normal'">
-      <!-- <label>Mode: {{ graphMode }}</label> -->
-      <div class="flex gap-2">
-        <label>Selection</label>
-        <span v-for="s in selectedCommits"><IdPrefix :id="s.changeId" :prefix="s.changeIdPrefixLen" :prefix-min="8" /></span>
-      </div>
-      <div class="flex gap-2">
-        <button @click="handleSelectionSubmit">Submit</button>
-        <button @click="handleSelectionCancel">Cancel</button>
-      </div>
-    </div>
-    <GraphContextMenu :disabled="graphMode !== 'normal'">
-      <Graph :key="graphId" :commits="logNodes" :opts="opts" :mode="graphMode" @commit-selection="setSelectedCommits" />
-    </GraphContextMenu>
+    <UTabs :items="tabItems" variant="link">
+      <template #commitLog>
+        <div class="flex m-4">
+          <UInput v-model="revsetInput" placeholder="Revset" :loading="revsetInputLoading" icon="i-lucide-list-filter"  />
+        </div>
+        <div v-if="graphMode !== 'normal'">
+          <!-- <label>Mode: {{ graphMode }}</label> -->
+          <div class="flex gap-2">
+            <label>Selection</label>
+            <span v-for="s in selectedCommits"><IdPrefix :id="s.changeId" :prefix="s.changeIdPrefixLen" :prefix-min="8" /></span>
+          </div>
+          <div class="flex gap-2">
+            <button @click="handleSelectionSubmit">Submit</button>
+            <button @click="handleSelectionCancel">Cancel</button>
+          </div>
+        </div>
+        <GraphContextMenu :disabled="graphMode !== 'normal'">
+          <Graph :key="graphId" :commits="logNodes" :opts="opts" :mode="graphMode" @commit-selection="setSelectedCommits" />
+        </GraphContextMenu>
+      </template>
+      <template #opLog>
+        <GraphContextMenu :disabled="graphMode !== 'normal'">
+          <OpGraph :key="graphId" :commits="opLogNodes" :opts="opts" :mode="'normal'" />
+        </GraphContextMenu>
+      </template>
+    </UTabs>
   </UApp>
 </template>
 
