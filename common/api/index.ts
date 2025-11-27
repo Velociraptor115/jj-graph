@@ -11,6 +11,8 @@ import * as _describe from './describe'
 import * as _abandon from './abandon'
 import * as _bookmark from './bookmark'
 import * as _operation from './operation'
+import * as _undo from './undo'
+import * as _redo from './redo'
 import type { RequestResponseTemplate } from "./base"
 
 export const REQUEST_LIST_REPOS = 'listRepos' as const
@@ -30,6 +32,9 @@ export const REQUEST_BOOKMARK_SET = 'bookmarkSet' as const
 export const REQUEST_OPERATION_LATEST_ID = 'operationLatestId' as const
 export const REQUEST_OPERATION_LOG = 'operationLog' as const
 
+export const REQUEST_UNDO = 'undo' as const
+export const REQUEST_REDO = 'redo' as const
+
 type JJApiRequestResponseListRepos = RequestResponseTemplate<typeof REQUEST_LIST_REPOS, _listRepos.RequestParameters, _listRepos.Response>
 type JJApiRequestResponseLog = RequestResponseTemplate<typeof REQUEST_LOG, _log.RequestParameters, _log.Response>
 type JJApiRequestResponseViewDiff = RequestResponseTemplate<typeof REQUEST_VIEW_DIFF, _viewDiff.RequestParameters, _viewDiff.Response>
@@ -44,6 +49,8 @@ type JJApiRequestResponseBookmarkRename = RequestResponseTemplate<typeof REQUEST
 type JJApiRequestResponseBookmarkSet = RequestResponseTemplate<typeof REQUEST_BOOKMARK_SET, _bookmark.set.RequestParameters, _bookmark.set.Response>
 type JJApiRequestResponseOperationLatestId = RequestResponseTemplate<typeof REQUEST_OPERATION_LATEST_ID, _operation.latestId.RequestParameters, _operation.latestId.Response>
 type JJApiRequestResponseOperationLog = RequestResponseTemplate<typeof REQUEST_OPERATION_LOG, _operation.log.RequestParameters, _operation.log.Response>
+type JJApiRequestResponseUndo = RequestResponseTemplate<typeof REQUEST_UNDO, _undo.RequestParameters, _undo.Response>
+type JJApiRequestResponseRedo = RequestResponseTemplate<typeof REQUEST_REDO, _redo.RequestParameters, _redo.Response>
 
 export type JJApiRequestListRepos = JJApiRequestResponseListRepos['request']
 export type JJApiRequestLog = JJApiRequestResponseLog['request']
@@ -59,6 +66,8 @@ export type JJApiRequestBookmarkRename = JJApiRequestResponseBookmarkRename['req
 export type JJApiRequestBookmarkSet = JJApiRequestResponseBookmarkSet['request']
 export type JJApiRequestOperationLatestId = JJApiRequestResponseOperationLatestId['request']
 export type JJApiRequestOperationLog = JJApiRequestResponseOperationLog['request']
+export type JJApiRequestUndo = JJApiRequestResponseUndo['request']
+export type JJApiRequestRedo = JJApiRequestResponseRedo['request']
 export type JJApiRequest =
   | JJApiRequestListRepos
   | JJApiRequestLog
@@ -74,6 +83,8 @@ export type JJApiRequest =
   | JJApiRequestBookmarkSet
   | JJApiRequestOperationLatestId
   | JJApiRequestOperationLog
+  | JJApiRequestUndo
+  | JJApiRequestRedo
 
 export type JJApiResponseListRepos = JJApiRequestResponseListRepos['response']
 export type JJApiResponseLog = JJApiRequestResponseLog['response']
@@ -89,6 +100,8 @@ export type JJApiResponseBookmarkRename = JJApiRequestResponseBookmarkRename['re
 export type JJApiResponseBookmarkSet = JJApiRequestResponseBookmarkSet['response']
 export type JJApiResponseOperationLatestId = JJApiRequestResponseOperationLatestId['response']
 export type JJApiResponseOperationLog = JJApiRequestResponseOperationLog['response']
+export type JJApiResponseUndo = JJApiRequestResponseUndo['response']
+export type JJApiResponseRedo = JJApiRequestResponseRedo['response']
 export type JJApiResponse =
   | JJApiRequestResponseListRepos
   | JJApiRequestResponseLog
@@ -104,6 +117,8 @@ export type JJApiResponse =
   | JJApiRequestResponseBookmarkSet
   | JJApiRequestResponseOperationLatestId
   | JJApiRequestResponseOperationLog
+  | JJApiRequestResponseUndo
+  | JJApiRequestResponseRedo
   | { type: 'unknown' }
 
 export function listRepos(): JJApiRequestListRepos {
@@ -160,4 +175,12 @@ export function operationLatestId(repoDir: string): JJApiRequestOperationLatestI
 
 export function operationLog(repoDir: string, limit?: number): JJApiRequestOperationLog {
   return { type: REQUEST_OPERATION_LOG, repoDir, limit }
+}
+
+export function undo(repoDir: string): JJApiRequestUndo {
+  return { type: REQUEST_UNDO, repoDir }
+}
+
+export function redo(repoDir: string): JJApiRequestRedo {
+  return { type: REQUEST_REDO, repoDir }
 }

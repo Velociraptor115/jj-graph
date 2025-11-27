@@ -19,6 +19,8 @@ import { GRAPH_ACTIONS_INJECTION_KEY } from '@common-client/providers/graph-acti
 import { refDebounced } from '@vueuse/core';
 import { LoaderCircle } from 'lucide-vue-next';
 import type { JJCommitGraphCommitNode } from '@common/jj-graph-parser/commit-graph-parser';
+import type { JJOperationGraphNode } from '@common/jj-graph-parser/operation-graph-parser';
+import { generateOperationMap, computeUndoStack, computeRedoStack } from '@common/utils/undo-redo-stack';
 
 type NodeId = number
 type GraphNode<NodeData> = {
@@ -30,7 +32,10 @@ type GraphNode<NodeData> = {
 }
 
 const logNodes = ref<GraphNode<any>[]>([])
-const opLogNodes = ref<GraphNode<any>[]>([])
+const opLogNodes = ref<JJOperationGraphNode[]>([])
+const opMap = computed(() => generateOperationMap(opLogNodes.value))
+const undoStack = computed(() => computeUndoStack(opMap.value, latestOperationId.value ?? ''))
+const redoStack = computed(() => computeRedoStack(opMap.value, latestOperationId.value ?? ''))
 const graphId = ref<string>(crypto.randomUUID())
 
 const devTestOptionsStore = useDevTestOptionsStore()
@@ -75,6 +80,8 @@ window.addEventListener('message', event => {
     case api.REQUEST_BOOKMARK_FORGET:
     case api.REQUEST_BOOKMARK_RENAME:
     case api.REQUEST_BOOKMARK_SET:
+    case api.REQUEST_UNDO:
+    case api.REQUEST_REDO:
     {
       refreshLatestOperationId()
       break;
@@ -146,7 +153,7 @@ function postIfJJRepo(action: string, genReq: (repoPath: string) => unknown, don
   }
 }
 
-provide(GRAPH_ACTIONS_INJECTION_KEY, {
+const graphActions = {
   viewDiff(commitId: string, leftPath: string, rightPath: string) {
     postIfJJRepo('viewDiff', (repo) => api.viewDiff(repo, commitId, leftPath, rightPath), true)
   },
@@ -203,8 +210,15 @@ provide(GRAPH_ACTIONS_INJECTION_KEY, {
     }
     const commit = commits[0]!
     postIfJJRepo('bookmarkSet', (repo) => api.bookmarkSet(repo, name, commit.changeId, true))
-  }
-})
+  },
+  undo() {
+    postIfJJRepo('undo', (repo) => api.undo(repo))
+  },
+  redo() {
+    postIfJJRepo('redo', (repo) => api.redo(repo))
+  },
+}
+provide(GRAPH_ACTIONS_INJECTION_KEY, graphActions)
 
 let dialogCloseCb: ((dismissed: boolean) => void) | undefined
 
@@ -278,6 +292,9 @@ function handleSelectionCancel() {
       <div class="flex gap-2 items-center select-none">
         <pre>Current Operation:</pre><IdPrefix :id="latestOperationId ?? ''" :prefix="0" :prefix-min="12" />
       </div>
+      <div class="mx-2"></div>
+      <UButton icon="i-lucide-undo" color="neutral" variant="ghost" :disabled="undoStack.length === 0" @click="graphActions.undo" />
+      <UButton icon="i-lucide-redo" color="neutral" variant="ghost" :disabled="redoStack.length === 0" @click="graphActions.redo"/>
       <div class="grow"></div>
       <UColorModeButton />
       <UPopover>

@@ -12,6 +12,8 @@ import * as _describe from './request-handlers/describe'
 import * as _abandon from './request-handlers/abandon'
 import * as _bookmark from './request-handlers/bookmark'
 import * as _operation from './request-handlers/operation'
+import * as _undo from './request-handlers/undo'
+import * as _redo from './request-handlers/redo'
 import { type IntegrationProvider } from './integration'
 
 export async function handleRequest(request: api.JJApiRequest, ip: IntegrationProvider): Promise<api.JJApiResponse> {
@@ -72,6 +74,14 @@ export async function handleRequest(request: api.JJApiRequest, ip: IntegrationPr
     case api.REQUEST_OPERATION_LOG: {
       const response = await _operation.log.handleRequest(request, ip)
       return { type: api.REQUEST_OPERATION_LOG, request, response }
+    }
+    case api.REQUEST_UNDO: {
+      const response = await _undo.handleRequest(request, ip)
+      return { type: api.REQUEST_UNDO, request, response }
+    }
+    case api.REQUEST_REDO: {
+      const response = await _redo.handleRequest(request, ip)
+      return { type: api.REQUEST_REDO, request, response }
     }
     default: {
       return { type: 'unknown' }

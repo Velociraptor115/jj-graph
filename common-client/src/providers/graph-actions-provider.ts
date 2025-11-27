@@ -19,6 +19,9 @@ export type GraphActionsProvider = {
   bookmarkForget: (name: string, includeRemotes: boolean) => void
   bookmarkRename: (oldName: string) => void
   bookmarkSet: (name: string) => void
+
+  undo: () => void
+  redo: () => void
 }
 
 export const GRAPH_ACTIONS_INJECTION_KEY = Symbol() as InjectionKey<GraphActionsProvider>
