@@ -6,15 +6,18 @@ SPDX-License-Identifier: LGPL-3.0-only
 
 <script lang="ts" setup>
 import NodeDescription from './NodeDescription.vue'
-import { computed, inject, ref, watch, watchEffect } from 'vue'
+import { computed, inject, ref, useTemplateRef, watch, watchEffect } from 'vue'
 import { renderLogic } from '@common/jj-graph-renderer'
 import { unit } from '@common/jj-graph-renderer/svg-renderer'
 import { type JJCommitGraphCommitNode, type JJCommitGraphNodeData } from '@common/jj-graph-parser/commit-graph-parser'
 import GraphLayer from './GraphLayer.vue'
-import CommitDetails from './commit-details/CommitDetails.vue'
+import CommitDetails from '@common-client/components/commit-details/CommitDetails.vue'
 import { type NodeColumnGenOptions } from '@common/jj-graph-renderer/layout'
 import CommitOverview from './commit-overview/CommitOverview.vue'
 import { GRAPH_INTERACTION_CTX_IK } from '@common-client/providers/graph-interaction-ctx-provider'
+import DragContainer from './drag/DragResizeContainer.vue'
+import OverlayWindowSvg from './window/OverlayWindowSvg.vue'
+import { useElementSize, useMouse, useMouseInElement } from '@vueuse/core'
 
 type NodeId = number
 type EdgeId = number
@@ -122,10 +125,15 @@ function removeEdgeHighlight() {
   highlightedEdgeId.value = undefined
 }
 
+const commitDetailsContainerHandle = useTemplateRef('commitDetailsContainer')
+const { elementX: commitDetailsContainerMouseX } = useMouseInElement(commitDetailsContainerHandle, { handleOutside: false })
+
 const selectedNodeIds = ref<NodeId[]>([])
 
 const commitDetailsPreviewNodeId = ref<NodeId>()
 const commitDetailsPinnedNodeIds = ref<NodeId[]>([])
+const commitDetailsAnchorXPositions: Record<NodeId, number> = {}
+const commitDetailsAnchorXOffset = 35
 
 function closeCommitDetails(nodeId: NodeId) {
   const pinnedNodeIds = commitDetailsPinnedNodeIds.value
@@ -161,6 +169,9 @@ function handleEscInGraph() {
 
 function clearNodeSelection() {
   const snIds = selectedNodeIds.value
+  snIds.forEach(nodeId => {
+    delete commitDetailsAnchorXPositions[nodeId]
+  })
   snIds.splice(0, Infinity)
 }
 
@@ -197,7 +208,11 @@ function toggleCommitDetailsPinned(nodeId: NodeId) {
   const indexOfNodeId = pinnedNodeIds.indexOf(nodeId)
   if (indexOfNodeId >= 0) {
     pinnedNodeIds.splice(indexOfNodeId, 1)
+    delete commitDetailsAnchorXPositions[nodeId]
   } else {
+    if (commitDetailsAnchorXPositions[nodeId] === undefined) {
+      commitDetailsAnchorXPositions[nodeId] = commitDetailsContainerMouseX.value
+    }
     pinnedNodeIds.push(nodeId)
   }
   commitDetailsPreviewNodeId.value = undefined
@@ -216,7 +231,9 @@ function toggleCommitDetailsPreview(nodeId: NodeId) {
     // Toggle the preview
     if (previewNodeId === nodeId) {
       commitDetailsPreviewNodeId.value = undefined
+      delete commitDetailsAnchorXPositions[nodeId]
     } else {
+      commitDetailsAnchorXPositions[nodeId] = commitDetailsContainerMouseX.value
       commitDetailsPreviewNodeId.value = nodeId
     }
   }
@@ -260,20 +277,22 @@ const colorMap = [
   '#ffcc00',
 ]
 
-const commitDetailsWidth = 1000
-const commitDetailsHeight = 250
-const commitDetailsLeftOffset = 35
+const gridHandle = useTemplateRef('gridHandle')
+const gridSize = useElementSize(gridHandle)
 
-function commitDetailsPolygon(y: number) {
-  // O - origin, L - left, R - right, T - top, B - bottom
-  const xO = 0
-  const xL = commitDetailsLeftOffset
-  const xR = commitDetailsLeftOffset + commitDetailsWidth
-  const yO = y
-  const yT = y - (commitDetailsHeight / 2)
-  const yB = y + (commitDetailsHeight / 2)
-  return `${xO},${yO} ${xL},${yT} ${xR},${yT} ${xR},${yB} ${xL},${yB}`
-}
+const commitDetailsWidth = computed(() => Math.min(Math.floor(gridSize.width.value * 0.8), 750))
+const commitDetailsHeight = 250
+
+// function commitDetailsPolygon(y: number, oX: number, oY: number) {
+//   // O - origin, L - left, R - right, T - top, B - bottom
+//   const xO = 0
+//   const xL = commitDetailsLeftOffset
+//   const xR = commitDetailsLeftOffset + commitDetailsWidth
+//   const yO = y
+//   const yT = y - (commitDetailsHeight / 2)
+//   const yB = y + (commitDetailsHeight / 2)
+//   return `${xO},${yO} ${xL + oX},${yT + oY} ${xR + oX},${yT + oY} ${xR + oX},${yB + oY} ${xL + oX},${yB + oY}`
+// }
 
 function commitIdFromNodeData(data?: JJCommitGraphNodeData) {
   switch (data?.type) {
@@ -370,7 +389,7 @@ const extraCells = Array(extraRows * columnCount).fill(0)
 
 <template>
   <div class="flex graph-vars">
-    <div class="grid-layout user-select-none flex-grow focus:outline-none" tabindex="0" @contextmenu="setContextMenu()" @keyup.esc="handleEscInGraph()">
+    <div class="grid-layout user-select-none flex-grow focus:outline-none" tabindex="0" @contextmenu="setContextMenu()" @keyup.esc="handleEscInGraph()" ref="gridHandle">
       <div class="px-2 grid-header">Graph</div>
       <div class="px-2 grid-header">Description</div>
 
@@ -417,15 +436,32 @@ const extraCells = Array(extraRows * columnCount).fill(0)
             />
           </svg>
         </div>
-        <svg xmlns="http://www.w3.org/2000/svg" class="commit-details-svg pointer-events-none" :height="unit * commits.length" :width="commitDetailsWidth" @contextmenu.stop>
-          <g v-for="sn in selectedNodesToDraw" :key="sn.id" class="shadow pointer-events-all" @click="openCommitDetailsOrBringToFront(sn.id)">
-            <polygon :points="commitDetailsPolygon(sn.y)" class="commit-details-polygon" stroke-width="2" :stroke="colorMap[sn.c % colorMap.length]" stroke-linejoin="round"></polygon>
-            <foreignObject :x="commitDetailsLeftOffset" :y="sn.y - (commitDetailsHeight / 2)" :width="commitDetailsWidth" :height="commitDetailsHeight">
-              <div xmlns="http://www.w3.org/1999/xhtml" style="height: inherit;">
-                <CommitDetails :node-data="sn.data" :pinned="sn.pinned" @close="closeCommitDetails(sn.id)" @pin="pinCommitDetails(sn.id)" />
-              </div>
-            </foreignObject>
-          </g>
+        <svg xmlns="http://www.w3.org/2000/svg" class="commit-details-svg pointer-events-none" ref="commitDetailsContainer" :height="unit * commits.length" :width="commitDetailsWidth" @contextmenu.stop>
+          <template v-for="sn in selectedNodesToDraw" :key="sn.id">
+            <DragContainer
+              :x="commitDetailsAnchorXPositions[sn.id]! + 35"
+              :y="sn.y + 60"
+              :w="commitDetailsWidth"
+              :h="commitDetailsHeight"
+              :min-w="400"
+              :min-h="commitDetailsHeight"
+              v-slot="{ x, y, w, h }"
+            >
+              <OverlayWindowSvg
+                :pinned="sn.pinned"
+                :color="colorMap[sn.c % colorMap.length]"
+                :size="{ width: w, height: h }"
+                :position="{ x: x, y: y }"
+                :anchor-position="{ x: commitDetailsAnchorXPositions[sn.id]!, y: sn.y }"
+
+                @pointerdown="openCommitDetailsOrBringToFront(sn.id)"
+                @close="closeCommitDetails(sn.id)"
+                @pin="pinCommitDetails(sn.id)"
+              >
+                <CommitDetails :node-data="sn.data" />
+              </OverlayWindowSvg>
+            </DragContainer>
+          </template>
         </svg>
       </div>
     </div>
@@ -442,9 +478,10 @@ const extraCells = Array(extraRows * columnCount).fill(0)
 .commit-details-svg {
   position: absolute;
   top: 0;
-  /* left: 0; */
+  left: 0;
   bottom: 0;
-  right: 200px;
+  right: 0;
+  width: 100%;
 
   overflow: visible;
 
